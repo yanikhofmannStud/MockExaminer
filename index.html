@@ -1175,6 +1175,16 @@ dialog .dlg-actions { display: flex; gap: 8px; justify-content: flex-end; margin
     fs.replaceChildren(fs.options[0], fs.options[1], ...statuses().map(s => el('option', { value: s }, `Nur ${label(s)}`)));
   }
 
+  // Pro Lektion zuerst die Begriffe, danach die Fragen. Stabile Sortierung:
+  // die Reihenfolge innerhalb eines Blocks (z. B. nach dem Mischen) bleibt erhalten.
+  function lessonOrder(items) {
+    const rank = new Map();
+    allItems().forEach(x => { if (!rank.has(String(x.lecture))) rank.set(String(x.lecture), rank.size); });
+    return items.slice().sort((a, b) =>
+      (rank.get(String(a.lecture)) - rank.get(String(b.lecture))) ||
+      ((a.kind === 't' ? 0 : 1) - (b.kind === 't' ? 0 : 1)));
+  }
+
   function buildDeck(items) {
     if (!items) {
       const src = $('#fcSource').value, lec = $('#fcLecture').values, st = $('#fcStatus').value;
@@ -1183,7 +1193,7 @@ dialog .dlg-actions { display: flex; gap: 8px; justify-content: flex-end; margin
         (!lec.size || lec.has(String(x.lecture))) &&
         (!st || (st === '!gekonnt' ? x.q.status !== 'gekonnt' : x.q.status === st)));
     }
-    state.deck = { items, idx: 0, flipped: false, ratings: new Map() };
+    state.deck = { items: lessonOrder(items), idx: 0, flipped: false, ratings: new Map() };
     renderCard(true);
   }
 
